@@ -34,9 +34,29 @@
 - 本程序**未经数字签名**，首次运行 Windows 可能提示“已保护你的电脑”，点「更多信息」→「仍要运行」即可；
 - 读取 iOS 设备信息依赖 Apple 驱动，请先安装 iTunes 或 Apple Mobile Device Support（Windows 版）。
 
-## 源码
+## 对应源码（GPL-3.0 要求）
 
-本版本仅修改界面文本资源，配套的汉化源码/资源文件与构建说明将陆续补充到本仓库。在补充完成前，如需获取对应源码，请通过本仓库 **Issues** 联系作者，会尽快提供。
+本仓库提供获取完整对应源码的途径，任何人可按以下步骤完整复现本发行包：
+
+1. 获取上游 v3.6.0 源码：https://github.com/airsquared/blobsaver
+2. 应用汉化补丁：
+
+   ```bash
+   git apply blobsaver-zh.patch
+   # 或： patch -p1 < blobsaver-zh.patch
+   ```
+
+3. 使用仓库内的 `build_zip.py` 与 Temurin JDK 25（jpackage + jlink）重新打包，即可得到与本发行包功能、界面一致的版本。
+
+补丁实际修改的文件（仅界面文案，共 3 个）：
+
+| 文件 | 修改行数 |
+| --- | --- |
+| `src/main/resources/airsquared/blobsaver/app/blobsaver.fxml` | 67 |
+| `src/main/java/airsquared/blobsaver/app/Controller.java` | 57 |
+| `src/main/java/airsquared/blobsaver/app/Utils.java` | 10 |
+
+如对源码获取有任何疑问，请在本仓库开 Issue。
 
 ## 第三方组件
 
