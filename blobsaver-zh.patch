@@ -98,7 +98,7 @@
          alert.initOwner(Main.primaryStage);
          alert.initModality(Modality.WINDOW_MODAL);
          alert.getDialogPane().getScene().getWindow().focusedProperty().addListener((_,_, focused) -> {
-@@ -363,17 +363,24 @@
+@@ -363,17 +363,25 @@
          //Activate default behavior for close button
          ((Button) alert.getDialogPane().lookupButton(ButtonType.CLOSE)).setDefaultButton(true);
  
@@ -109,12 +109,13 @@
 -                "This program is licensed under GNU GPL v3.0-only");
 +                "本程序基于 GNU GPL v3.0-only 协议发布\n\n" +
 +                "———— 简体中文汉化 ————\n" +
-+                "汉化作者：Tameless\n" +
-+                "联系方式：ha02r89@gmail.com\n\n" +
++                "汉化：TigerNap\n" +
++                "GitHub：https://github.com/tigernap\n" +
++                "项目主页：https://github.com/tigernap/blobsaver-zh\n\n" +
 +                "此汉化仅为方便中文用户使用，除界面文案翻译外，\n" +
 +                "未对软件做任何功能修改，核心逻辑与原版完全一致。\n\n" +
 +                "如原作者对此汉化版本有任何异议，\n" +
-+                "可通过上述邮箱联系本人，我会在第一时间删除。");
++                "可通过本仓库 Issues 联系本人，我会在第一时间删除。");
          Utils.resizeAlertButtons(alert);
  
          alert.showAndWait();
@@ -128,7 +129,7 @@
          }
      }
  
-@@ -412,9 +419,9 @@
+@@ -412,9 +420,9 @@
          }
  
          if (Background.isBackgroundEnabled()) {
@@ -141,7 +142,7 @@
          }
      }
  
-@@ -439,7 +446,7 @@
+@@ -439,7 +447,7 @@
              loadSavedDevice(device);
              Utils.setSelectedFire(manualURLCheckBox, false);
              Utils.setSelectedFire(allSignedVersionsCheckBox, true);
@@ -150,7 +151,7 @@
              EventHandler<WorkerStateEvent> oldSucceeded = tss.getOnSucceeded();
              tss.setOnSucceeded(event -> {
                  device.setBackground(true);
-@@ -459,8 +466,8 @@
+@@ -459,8 +467,8 @@
  
      public void chooseTimeToRunHandler() {
          Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
@@ -161,7 +162,7 @@
          TextField textField = new TextField(Long.toString(Prefs.getBackgroundInterval()));
          textField.setTextFormatter(Utils.intOnlyFormatter());
  
-@@ -476,7 +483,7 @@
+@@ -476,7 +484,7 @@
              return;
          }
          if (Background.isBackgroundEnabled()) {
@@ -170,7 +171,7 @@
              startBackgroundButton.fire();
          }
      }
-@@ -489,9 +496,9 @@
+@@ -489,9 +497,9 @@
              Background.startBackground();
              if (Background.isBackgroundEnabled()) {
                  updateBackgroundSettings();
@@ -182,7 +183,7 @@
              }
          }
      }
-@@ -501,10 +508,10 @@
+@@ -501,10 +509,10 @@
      }
  
      public void resetAppHandler() {
@@ -195,7 +196,7 @@
              Main.exit();
          }
      }
-@@ -512,7 +519,7 @@
+@@ -512,7 +520,7 @@
      public void exportSavedDevices() {
          FileChooser chooser = new FileChooser();
          chooser.setInitialFileName("blobsaver.xml");
@@ -204,7 +205,7 @@
          File file = chooser.showSaveDialog(Main.primaryStage);
          if (file != null) {
              Prefs.export(file);
-@@ -521,21 +528,21 @@
+@@ -521,21 +529,21 @@
  
      public void importFromXML() {
          FileChooser chooser = new FileChooser();
@@ -230,7 +231,7 @@
          if (ButtonType.OK.equals(result)) {
              Prefs.importOldVersion();
          }
-@@ -573,10 +580,10 @@
+@@ -573,10 +581,10 @@
          } catch (Throwable e) {
              e.printStackTrace();
              if (e instanceof Error && Platform.isLinux()) {
@@ -243,7 +244,7 @@
              }
          }
          Analytics.readInfo();
-@@ -584,14 +591,14 @@
+@@ -584,14 +592,14 @@
  
      public void readApnonce() {
          Alert alert1 = new Alert(Alert.AlertType.CONFIRMATION);
@@ -261,7 +262,7 @@
          Utils.forEachButton(alert2, button -> button.setDisable(true));
  
          var task = new LibimobiledeviceUtil.GetApnonceTask(false);
-@@ -605,7 +612,7 @@
+@@ -605,7 +613,7 @@
              if (task.getException() instanceof LibimobiledeviceUtil.LibimobiledeviceException e) {
                  e.showErrorAlert();
              } else {
@@ -270,7 +271,7 @@
              }
              Utils.forEachButton(alert2, button -> button.setDisable(false));
              alert2.close();
-@@ -648,14 +655,14 @@
+@@ -648,14 +656,14 @@
  
          if (pathField.getText() != null && pathField.getText().contains("${Name}") && deviceName == null) {
              final Alert deviceNameAlert = new Alert(Alert.AlertType.WARNING,
@@ -287,7 +288,7 @@
      }
  
      private TSS createTSS(String runningAlertTitle) {
-@@ -686,7 +693,7 @@
+@@ -686,7 +694,7 @@
  
          final Alert runningAlert = new Alert(Alert.AlertType.INFORMATION);
          runningAlert.setTitle(runningAlertTitle);
@@ -296,7 +297,7 @@
          runningAlert.getDialogPane().setContent(new ProgressBar());
          Utils.forEachButton(runningAlert, button -> button.setDisable(true));
          runningAlert.getDialogPane().getScene().getWindow().setOnCloseRequest(Event::consume);
-@@ -728,7 +735,7 @@
+@@ -728,7 +736,7 @@
              }
              e.showErrorAlert();
          } else {
