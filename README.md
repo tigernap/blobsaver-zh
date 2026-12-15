@@ -5,7 +5,7 @@
 - 原作者：**airsquared**
 - 原始项目：https://github.com/airsquared/blobsaver
 - 许可证：**GNU GPL v3.0**（见本仓库 [LICENSE](LICENSE)）
-- 汉化作者：**Tameless**（GitHub: [@tigernap](https://github.com/tigernap)）
+- 汉化：**TigerNap**（GitHub: [@tigernap](https://github.com/tigernap)）
 - 修改日期：**2026-10-10**
 
 ## 本版本做了什么修改
@@ -25,7 +25,7 @@
 
 ## 下载与使用
 
-1. 从本仓库 **Releases** 页面下载 `blobsaver-3.6.0-简体中文版.zip`；
+1. 从本仓库 **Releases** 页面下载 `blobsaver-3.6.0-zh-CN.zip`；
 2. 解压到任意位置，双击 `blobsaver.exe` 运行；
 3. 程序自带精简 Java 运行时与全部依赖，无需另装 Java。
 
