@@ -20,6 +20,7 @@
 - 设备信息区：ECID、设备型号、固件版本、APNonce、保存位置
 - 后台自动保存设置区
 - 所有对话框、提示与错误信息
+- 「帮助 → 关于」对话框内的汉化声明（署名为 GitHub 地址）
 
 保留英文的专业术语：`ECID`、`APNonce`、`Generator`、`IPSW`、`SHSH`、`blob`、`Board Configuration`、`TSS Saver`、`SHSH Host`、`tsschecker` —— 便于对照官方文档，避免译名歧义。
 
@@ -53,7 +54,7 @@
 | 文件 | 修改行数 |
 | --- | --- |
 | `src/main/resources/airsquared/blobsaver/app/blobsaver.fxml` | 67 |
-| `src/main/java/airsquared/blobsaver/app/Controller.java` | 57 |
+| `src/main/java/airsquared/blobsaver/app/Controller.java` | 58 |
 | `src/main/java/airsquared/blobsaver/app/Utils.java` | 10 |
 
 如对源码获取有任何疑问，请在本仓库开 Issue。
