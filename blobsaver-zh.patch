@@ -1,0 +1,688 @@
+--- a/src/main/java/airsquared/blobsaver/app/Controller.java
++++ b/src/main/java/airsquared/blobsaver/app/Controller.java
+@@ -79,20 +79,20 @@
+         deviceModelChoiceBox.itemsProperty().bind(deviceTypeChoiceBox.valueProperty().map(Devices::getModelsForType)
+                 .orElse(FXCollections.emptyObservableList()));
+         versionLabel.textProperty().bind(deviceTypeChoiceBox.valueProperty().map(Devices::getOSNameForType)
+-                .orElse("Version"));
++                .orElse("固件版本"));
+         deviceList.getSelectionModel().selectedItemProperty().addListener((_,_, device) -> loadSavedDevice(device));
+-        deleteDeviceMenu.textProperty().bind(Bindings.concat("Remove ",
++        deleteDeviceMenu.textProperty().bind(Bindings.concat("删除设备 ",
+                 Bindings.when(deleteDeviceMenu.disableProperty())
+-                    .then("Saved Device")
++                    .then("已保存的设备")
+                     .otherwise(Bindings.concat('"', deviceList.getSelectionModel().selectedItemProperty(), '"'))));
+         deleteDeviceMenu.disableProperty().bind(deviceList.getSelectionModel().selectedItemProperty().isNull());
+         backgroundSettingsMenu.textProperty().bind(Bindings.when(backgroundSettingsButton.selectedProperty())
+-                .then("Hide Background Settings").otherwise("Show Background Settings"));
++                .then("隐藏后台设置").otherwise("显示后台设置"));
+         backgroundSettingsMenu.setOnAction(_ -> backgroundSettingsButton.fire());
+         savedDevicesLabel.textProperty().bind(Bindings.when(backgroundSettingsButton.selectedProperty())
+-                .then("Select Devices").otherwise("Saved Devices"));
++                .then("选择设备").otherwise("已保存的设备"));
+         backgroundSettingsButton.textProperty().bind(Bindings.when(backgroundSettingsButton.selectedProperty())
+-                .then("Back").otherwise("Auto-Save Settings"));
++                .then("返回").otherwise("自动保存设置"));
+         savedDevicesVBox.effectProperty().bind(Bindings.when(backgroundSettingsButton.selectedProperty())
+                 .then(Utils.borderGlow).otherwise((DropShadow) null));
+         allSignedVersionsCheckBox.selectedProperty().addListener(_ -> {
+@@ -187,8 +187,8 @@
+ 
+     public void ipswPickerHandler() {
+         FileChooser chooser = new FileChooser();
+-        chooser.setTitle("Choose an IPSW or Build Manifest file");
+-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("IPSW files, Plist files", "*.ipsw", "*.plist"));
++        chooser.setTitle("选择 IPSW 或 Build Manifest 文件");
++        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("IPSW 文件、Plist 文件", "*.ipsw", "*.plist"));
+         File file = chooser.showOpenDialog(Main.primaryStage);
+         if (file != null) {
+             ipswField.setText(file.toURI().toString());
+@@ -237,9 +237,9 @@
+         if (doReturn) return;
+ 
+         TextInputDialog textInputDialog = new TextInputDialog();
+-        textInputDialog.setTitle("Name Device");
+-        textInputDialog.setHeaderText("Name Device");
+-        textInputDialog.setContentText("Please enter a name for the device:");
++        textInputDialog.setTitle("为设备命名");
++        textInputDialog.setHeaderText("为设备命名");
++        textInputDialog.setContentText("请输入该设备的名称:");
+         textInputDialog.showAndWait();
+         String result = textInputDialog.getResult();
+ 
+@@ -266,7 +266,7 @@
+         Prefs.SavedDevice device = deviceList.getSelectionModel().getSelectedItem();
+         if (device == null) return;
+ 
+-        ButtonType result = Utils.showConfirmAlert("Are you sure you would like to remove the device \"" + device + "\"?");
++        ButtonType result = Utils.showConfirmAlert("确定要删除设备 \"" + device + "\" 吗?");
+         if (ButtonType.OK.equals(result)) {
+             device.delete();
+         }
+@@ -324,15 +324,15 @@
+     }
+ 
+     public void locationHelp() {
+-        ButtonType openURL = new ButtonType("Open URL");
++        ButtonType openURL = new ButtonType("打开链接");
+         Alert alert = new Alert(Alert.AlertType.INFORMATION,
+                 "You can use the following variables which will be automatically replaced by their respective values: ${DeviceIdentifier}, ${BoardConfig}, ${APNonce}, ${Generator}, ${DeviceModel}, ${ECID}, ${FullVersionString}, ${BuildID} and ${MajorVersion}." +
+                         "\nIf using a saved device you can also use ${Name}." +
+                         "\n\nExamples: /Users/airsquared/Blobs/${DeviceModel}/${MajorVersion}" +
+                         "\n/Users/airsquared/Blobs/${DeviceIdentifier}/${MajorVersion}/${FullVersionString}\n\n" +
+                         "Click \"Open URL\" to see how to automatically upload blobs you save to the cloud.", openURL, ButtonType.OK);
+-        alert.setTitle("Tips: Blob File Directory");
+-        alert.setHeaderText("Tips");
++        alert.setTitle("提示:blob 文件保存目录");
++        alert.setHeaderText("提示");
+         alert.showAndWait();
+         if (openURL.equals(alert.getResult())) {
+             Utils.openURL("https://github.com/airsquared/blobsaver/wiki/Automatically-saving-blobs-to-the-cloud");
+@@ -347,14 +347,14 @@
+         Alert alert = new Alert(Alert.AlertType.INFORMATION,
+                         "You can supply either a URL to an IPSW file or a build manifest (.plist). " +
+                         "If you already have the file downloaded, you can also use a 'file:' URL to either an IPSW or a build manifest plist.");
+-        alert.setTitle("Help: IPSW URL");
+-        alert.setHeaderText("Help");
++        alert.setTitle("帮助:IPSW 链接");
++        alert.setHeaderText("帮助");
+         alert.showAndWait();
+     }
+ 
+     public void aboutMenuHandler(Event ignored) {
+-        Alert alert = new Alert(Alert.AlertType.INFORMATION, "", new ButtonType("Libraries Used"),
+-                new ButtonType("License"), new ButtonType("GitHub Repo"), ButtonType.CLOSE);
++        Alert alert = new Alert(Alert.AlertType.INFORMATION, "", new ButtonType("所用库"),
++                new ButtonType("许可协议"), new ButtonType("GitHub 仓库"), ButtonType.CLOSE);
+         alert.initOwner(Main.primaryStage);
+         alert.initModality(Modality.WINDOW_MODAL);
+         alert.getDialogPane().getScene().getWindow().focusedProperty().addListener((_,_, focused) -> {
+@@ -363,17 +363,24 @@
+         //Activate default behavior for close button
+         ((Button) alert.getDialogPane().lookupButton(ButtonType.CLOSE)).setDefaultButton(true);
+ 
+-        alert.setTitle("About");
++        alert.setTitle("关于");
+         alert.setHeaderText("blobsaver " + Main.appVersion);
+         alert.setContentText("blobsaver " + Main.copyright + "\n\n" +
+-                "This program is licensed under GNU GPL v3.0-only");
++                "本程序基于 GNU GPL v3.0-only 协议发布\n\n" +
++                "———— 简体中文汉化 ————\n" +
++                "汉化作者：Tameless\n" +
++                "联系方式：ha02r89@gmail.com\n\n" +
++                "此汉化仅为方便中文用户使用，除界面文案翻译外，\n" +
++                "未对软件做任何功能修改，核心逻辑与原版完全一致。\n\n" +
++                "如原作者对此汉化版本有任何异议，\n" +
++                "可通过上述邮箱联系本人，我会在第一时间删除。");
+         Utils.resizeAlertButtons(alert);
+ 
+         alert.showAndWait();
+         switch (alert.getResult().getText()) {
+-            case "GitHub Repo" -> Utils.openURL("https://github.com/airsquared/blobsaver");
+-            case "License" -> Utils.openURL(Utils.getLicenseFile().toURI().toString());
+-            case "Libraries Used" -> Utils.openURL(Utils.getLibrariesUsedFile().toURI().toString());
++            case "GitHub 仓库" -> Utils.openURL("https://github.com/airsquared/blobsaver");
++            case "许可协议" -> Utils.openURL(Utils.getLicenseFile().toURI().toString());
++            case "所用库" -> Utils.openURL(Utils.getLibrariesUsedFile().toURI().toString());
+         }
+     }
+ 
+@@ -412,9 +419,9 @@
+         }
+ 
+         if (Background.isBackgroundEnabled()) {
+-            startBackgroundButton.setText("Stop background");
+-        } else {
+-            startBackgroundButton.setText("Start background");
++            startBackgroundButton.setText("停止后台任务");
++        } else {
++            startBackgroundButton.setText("启动后台任务");
+         }
+     }
+ 
+@@ -439,7 +446,7 @@
+             loadSavedDevice(device);
+             Utils.setSelectedFire(manualURLCheckBox, false);
+             Utils.setSelectedFire(allSignedVersionsCheckBox, true);
+-            TSS tss = createTSS("Testing device...");
++            TSS tss = createTSS("正在检测设备...");
+             EventHandler<WorkerStateEvent> oldSucceeded = tss.getOnSucceeded();
+             tss.setOnSucceeded(event -> {
+                 device.setBackground(true);
+@@ -459,8 +466,8 @@
+ 
+     public void chooseTimeToRunHandler() {
+         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+-        alert.setTitle("Frequency to check for new blobs");
+-        alert.setHeaderText("Frequency to check");
++        alert.setTitle("检查新 blob 的频率");
++        alert.setHeaderText("检查频率");
+         TextField textField = new TextField(Long.toString(Prefs.getBackgroundInterval()));
+         textField.setTextFormatter(Utils.intOnlyFormatter());
+ 
+@@ -476,7 +483,7 @@
+             return;
+         }
+         if (Background.isBackgroundEnabled()) {
+-            Utils.showInfoAlert("You will need to restart the background for changes to take effect.", new ButtonType("Stop Background"));
++            Utils.showInfoAlert("需要重启后台任务,更改才会生效。", new ButtonType("停止后台任务"));
+             startBackgroundButton.fire();
+         }
+     }
+@@ -489,9 +496,9 @@
+             Background.startBackground();
+             if (Background.isBackgroundEnabled()) {
+                 updateBackgroundSettings();
+-                Utils.showInfoAlert("A background saving task has been scheduled. You can now quit this application, and blobs will continue to be saved at the interval you set.");
++                Utils.showInfoAlert("后台保存任务已排定。现在可以关闭本程序,blob 会按你设定的间隔继续保存。");
+             } else {
+-                Utils.showUnreportableError("Background saving is not enabled. Try again with the debug log open to check for any errors.");
++                Utils.showUnreportableError("后台保存未启用。请打开调试日志重试,查看具体错误。");
+             }
+         }
+     }
+@@ -501,10 +508,10 @@
+     }
+ 
+     public void resetAppHandler() {
+-        ButtonType result = Utils.showConfirmAlert("Are you sure you would like to clear all blobsaver data?");
++        ButtonType result = Utils.showConfirmAlert("确定要清除 blobsaver 的全部数据吗?");
+         if (ButtonType.OK.equals(result)) {
+             Utils.clearAppData();
+-            Utils.showInfoAlert("The application data has been removed. \nThe application will now exit.");
++            Utils.showInfoAlert("应用数据已被清除。\n程序即将退出。");
+             Main.exit();
+         }
+     }
+@@ -512,7 +519,7 @@
+     public void exportSavedDevices() {
+         FileChooser chooser = new FileChooser();
+         chooser.setInitialFileName("blobsaver.xml");
+-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("XML File", "*.xml"));
++        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("XML 文件", "*.xml"));
+         File file = chooser.showSaveDialog(Main.primaryStage);
+         if (file != null) {
+             Prefs.export(file);
+@@ -521,21 +528,21 @@
+ 
+     public void importFromXML() {
+         FileChooser chooser = new FileChooser();
+-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("XML File", "*.xml"));
++        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("XML 文件", "*.xml"));
+         File file = chooser.showOpenDialog(Main.primaryStage);
+         if (file != null) {
+             try {
+                 Prefs.importXML(file);
+             } catch (Exception e) {
+                 e.printStackTrace();
+-                Utils.showUnreportableError("There was an error importing the preferences. " +
+-                        "Ensure that the right file is selected and the file isn't damaged.");
++                Utils.showUnreportableError("导入配置时出错。" +
++                        "请确认已选中正确的文件,且文件未损坏。");
+             }
+         }
+     }
+ 
+     public void importFromOldVersion() {
+-        ButtonType result = Utils.showConfirmAlert("Continuing will import all presets into saved devices from blobsaver version 2.5.5 and older.");
++        ButtonType result = Utils.showConfirmAlert("继续将把 blobsaver 2.5.5 及更早版本中的全部预设导入为已保存的设备。");
+         if (ButtonType.OK.equals(result)) {
+             Prefs.importOldVersion();
+         }
+@@ -573,10 +580,10 @@
+         } catch (Throwable e) {
+             e.printStackTrace();
+             if (e instanceof Error && Platform.isLinux()) {
+-                Utils.showUnreportableError("Unable to load native libraries. Ensure you have libimobiledevice installed and as libimobiledevice.so. If it is installed under a different name, try creating a symlink.");
++                Utils.showUnreportableError("无法加载原生库。请确认已安装 libimobiledevice 且文件名为 libimobiledevice.so。若文件名不同,请尝试创建符号链接。");
+                 System.exit(-1);
+             } else {
+-                Utils.showReportableError("An unknown error occurred.", Utils.exceptionToString(e));
++                Utils.showReportableError("发生未知错误。", Utils.exceptionToString(e));
+             }
+         }
+         Analytics.readInfo();
+@@ -584,14 +591,14 @@
+ 
+     public void readApnonce() {
+         Alert alert1 = new Alert(Alert.AlertType.CONFIRMATION);
+-        alert1.setHeaderText("Read APNonce from connected device");
++        alert1.setHeaderText("从已连接设备读取 APNonce");
+         alert1.setContentText("blobsaver can read both the APNonce and generator from a connected device.\n\n" +
+-                "Your device will enter recovery mode while retrieving the APNonce and will automatically reboot to normal mode when complete.");
++                "读取 APNonce 期间设备将进入恢复模式,完成后会自动重启回正常模式。");
+         if (!ButtonType.OK.equals(alert1.showAndWait().orElse(null))) {
+             return;
+         }
+         final Alert alert2 = new Alert(Alert.AlertType.INFORMATION, "[This should not be visible]", ButtonType.FINISH);
+-        alert2.setHeaderText("Read APNonce from connected device");
++        alert2.setHeaderText("从已连接设备读取 APNonce");
+         Utils.forEachButton(alert2, button -> button.setDisable(true));
+ 
+         var task = new LibimobiledeviceUtil.GetApnonceTask(false);
+@@ -605,7 +612,7 @@
+             if (task.getException() instanceof LibimobiledeviceUtil.LibimobiledeviceException e) {
+                 e.showErrorAlert();
+             } else {
+-                Utils.showReportableError("An unknown error occurred.", Utils.exceptionToString(task.getException()));
++                Utils.showReportableError("发生未知错误。", Utils.exceptionToString(task.getException()));
+             }
+             Utils.forEachButton(alert2, button -> button.setDisable(false));
+             alert2.close();
+@@ -648,14 +655,14 @@
+ 
+         if (pathField.getText() != null && pathField.getText().contains("${Name}") && deviceName == null) {
+             final Alert deviceNameAlert = new Alert(Alert.AlertType.WARNING,
+-                    "You are using the ${Name} variable but no saved device has been selected. Maybe you forgot to save or select the device first?",
++                    "你使用了 ${Name} 变量,但当前没有选中任何已保存的设备。是否忘了先保存或选择设备?",
+                     ButtonType.CANCEL, ButtonType.OK);
+             deviceNameAlert.showAndWait();
+             incorrect |= !ButtonType.OK.equals(deviceNameAlert.getResult());
+         }
+         if (incorrect) return;
+ 
+-        Utils.executeInThreadPool(createTSS("Saving blobs..."));
++        Utils.executeInThreadPool(createTSS("正在保存 blob..."));
+     }
+ 
+     private TSS createTSS(String runningAlertTitle) {
+@@ -686,7 +693,7 @@
+ 
+         final Alert runningAlert = new Alert(Alert.AlertType.INFORMATION);
+         runningAlert.setTitle(runningAlertTitle);
+-        runningAlert.setHeaderText("Saving blobs...              ");
++        runningAlert.setHeaderText("正在保存 blob...              ");
+         runningAlert.getDialogPane().setContent(new ProgressBar());
+         Utils.forEachButton(runningAlert, button -> button.setDisable(true));
+         runningAlert.getDialogPane().getScene().getWindow().setOnCloseRequest(Event::consume);
+@@ -728,7 +735,7 @@
+             }
+             e.showErrorAlert();
+         } else {
+-            Utils.showReportableError("An unknown error occurred.", Utils.exceptionToString(t));
++            Utils.showReportableError("发生未知错误。", Utils.exceptionToString(t));
+         }
+     }
+ }
+--- a/src/main/java/airsquared/blobsaver/app/Utils.java
++++ b/src/main/java/airsquared/blobsaver/app/Utils.java
+@@ -99,18 +99,18 @@
+         try {
+             newVersion = LatestVersion.request();
+         } catch (IOException e) {
+-            runLater(() -> showReportableError("Unable to check for updates.", exceptionToString(e)));
++            runLater(() -> showReportableError("无法检查更新。", exceptionToString(e)));
+             throw new UncheckedIOException(e);
+         }
+ 
+         if (!Main.appVersion.equals(newVersion.version()) && (forceCheck || !Prefs.shouldIgnoreVersion(newVersion.version()))) {
+             runLater(() -> {
+-                ButtonType downloadNow = new ButtonType("Download");
+-                ButtonType ignore = new ButtonType("Ignore this update");
+-                Alert alert = new Alert(Alert.AlertType.INFORMATION, "You have version "
++                ButtonType downloadNow = new ButtonType("下载");
++                ButtonType ignore = new ButtonType("忽略此更新");
++                Alert alert = new Alert(Alert.AlertType.INFORMATION, "你当前使用的版本为 "
+                         + Main.appVersion + "\n\n" + newVersion.changelog(), downloadNow, ignore, ButtonType.CANCEL);
+-                alert.setHeaderText("New Update Available: " + newVersion);
+-                alert.setTitle("New Update Available for blobsaver");
++                alert.setHeaderText("发现新版本:" + newVersion);
++                alert.setTitle("blobsaver 有可用更新");
+                 Button dlButton = (Button) alert.getDialogPane().lookupButton(downloadNow);
+                 dlButton.setDefaultButton(true);
+                 resizeAlertButtons(alert);
+@@ -123,9 +123,9 @@
+             });
+         } else if (forceCheck) {
+             runLater(() -> {
+-                Alert alert = new Alert(Alert.AlertType.INFORMATION, "You are on the latest version: " + Main.appVersion);
+-                alert.setHeaderText("No updates available");
+-                alert.setTitle("No Updates Available");
++                Alert alert = new Alert(Alert.AlertType.INFORMATION, "你已是最新版本:" + Main.appVersion);
++                alert.setHeaderText("没有可用更新");
++                alert.setTitle("没有可用更新");
+                 alert.showAndWait();
+             });
+         }
+@@ -297,7 +297,7 @@
+ 
+     static File showFilePickerDialog(Window window, File initialDirectory) {
+         DirectoryChooser dirChooser = new DirectoryChooser();
+-        dirChooser.setTitle("Choose a folder to save Blobs in");
++        dirChooser.setTitle("选择用于保存 blob 的文件夹");
+         for (int i = 0; i < 20; i++) { // limit loop iterations to 20
+             if (initialDirectory == null || initialDirectory.isDirectory()) {
+                 dirChooser.setInitialDirectory(initialDirectory);
+--- a/src/main/resources/airsquared/blobsaver/app/blobsaver.fxml
++++ b/src/main/resources/airsquared/blobsaver/app/blobsaver.fxml
+@@ -26,77 +26,77 @@
+       fx:controller="airsquared.blobsaver.app.Controller" stylesheets="@app.css">
+     <VBox prefWidth="500.0">
+         <MenuBar fx:id="menuBar">
+-            <Menu mnemonicParsing="false" text="File">
+-                <MenuItem mnemonicParsing="false" onAction="#exportSavedDevices" text="Export Saved Devices..."/>
+-                <Menu mnemonicParsing="false" text="Import Saved Devices">
+-                    <MenuItem mnemonicParsing="false" onAction="#importFromXML" text="From XML"/>
++            <Menu mnemonicParsing="false" text="文件">
++                <MenuItem mnemonicParsing="false" onAction="#exportSavedDevices" text="导出已保存的设备..."/>
++                <Menu mnemonicParsing="false" text="导入已保存的设备">
++                    <MenuItem mnemonicParsing="false" onAction="#importFromXML" text="从 XML 文件导入"/>
+                     <MenuItem mnemonicParsing="false" onAction="#importFromOldVersion"
+-                              text="From Older blobsaver Versions"/>
++                              text="从旧版 blobsaver 导入"/>
+                 </Menu>
+                 <SeparatorMenuItem mnemonicParsing="false"/>
+-                <MenuItem mnemonicParsing="false" onAction="#saveDeviceHandler" text="Save Device"
++                <MenuItem mnemonicParsing="false" onAction="#saveDeviceHandler" text="保存当前设备"
+                           accelerator="Shortcut+S" disable="${backgroundSettingsButton.selected}"/>
+                 <MenuItem fx:id="deleteDeviceMenu" mnemonicParsing="false" onAction="#deleteDeviceHandler"
+-                          text="Remove Saved Device"/>
++                          text="删除已保存的设备"/>
+                 <SeparatorMenuItem mnemonicParsing="false"/>
+                 <MenuItem fx:id="checkForUpdatesMenu" mnemonicParsing="false" onAction="#checkForUpdatesHandler"
+-                          text="Check for Updates..."/>
++                          text="检查更新..."/>
+                 <MenuItem fx:id="clearAllDataMenu" mnemonicParsing="false" onAction="#resetAppHandler"
+-                          text="Uninstall..."/>
++                          text="卸载并清除数据..."/>
+             </Menu>
+-            <Menu mnemonicParsing="false" text="View">
+-                <Menu mnemonicParsing="false" text="Dark Mode">
++            <Menu mnemonicParsing="false" text="视图">
++                <Menu mnemonicParsing="false" text="深色模式">
+                     <fx:define>
+                         <ToggleGroup fx:id="darkModeGroup" onSelectedToggleChange="#darkModeHandler"/>
+                         <Prefs.DarkMode fx:value="DISABLED" fx:id="DARK_DISABLED"/>
+                         <Prefs.DarkMode fx:value="SYNC_WITH_OS" fx:id="DARK_SYNC_WITH_OS"/>
+                         <Prefs.DarkMode fx:value="ENABLED" fx:id="DARK_ENABLED"/>
+                     </fx:define>
+-                    <RadioMenuItem mnemonicParsing="false" text="Disabled" toggleGroup="$darkModeGroup"
++                    <RadioMenuItem mnemonicParsing="false" text="关闭" toggleGroup="$darkModeGroup"
+                                    fx:id="darkDisabled" userData="$DARK_DISABLED"/>
+-                    <RadioMenuItem mnemonicParsing="false" text="Sync With OS" toggleGroup="$darkModeGroup"
++                    <RadioMenuItem mnemonicParsing="false" text="跟随系统" toggleGroup="$darkModeGroup"
+                                    fx:id="darkSync" userData="$DARK_SYNC_WITH_OS" visible="false"/>
+-                    <RadioMenuItem mnemonicParsing="false" text="Enabled" toggleGroup="$darkModeGroup"
++                    <RadioMenuItem mnemonicParsing="false" text="开启" toggleGroup="$darkModeGroup"
+                                    fx:id="darkEnabled" userData="$DARK_ENABLED"/>
+                 </Menu>
+-                <CheckMenuItem mnemonicParsing="false" text="Show Older Devices" onAction="#showOlderDevicesHandler">
++                <CheckMenuItem mnemonicParsing="false" text="显示已保存的旧设备" onAction="#showOlderDevicesHandler">
+                     <selected>
+                         <Prefs fx:factory="getShowOldDevices"/>
+                     </selected>
+                 </CheckMenuItem>
+                 <SeparatorMenuItem mnemonicParsing="false"/>
+-                <MenuItem fx:id="backgroundSettingsMenu" mnemonicParsing="false" text="Show Background Settings"
++                <MenuItem fx:id="backgroundSettingsMenu" mnemonicParsing="false" text="显示后台设置"
+                           accelerator="Shortcut+,"/>
+             </Menu>
+-            <Menu mnemonicParsing="false" text="Window">
+-                <MenuItem mnemonicParsing="false" onAction="#debugLogHandler" text="Debug Log"/>
++            <Menu mnemonicParsing="false" text="窗口">
++                <MenuItem mnemonicParsing="false" onAction="#debugLogHandler" text="调试日志"/>
+             </Menu>
+-            <Menu mnemonicParsing="false" text="Help">
+-                <MenuItem mnemonicParsing="false" onAction="#checkBlobs" text="Check for Valid Blobs..."/>
+-                <MenuItem mnemonicParsing="false" onAction="#exitRecoveryHandler" text="Exit Recovery Mode..."/>
+-                <SeparatorMenuItem mnemonicParsing="false"/>
+-                <CheckMenuItem mnemonicParsing="false" text="Disable Sending Analytics"
++            <Menu mnemonicParsing="false" text="帮助">
++                <MenuItem mnemonicParsing="false" onAction="#checkBlobs" text="检查 blob 是否有效..."/>
++                <MenuItem mnemonicParsing="false" onAction="#exitRecoveryHandler" text="退出恢复模式..."/>
++                <SeparatorMenuItem mnemonicParsing="false"/>
++                <CheckMenuItem mnemonicParsing="false" text="禁止发送匿名统计"
+                                onAction="#disableAnalyticsHandler">
+                     <selected>
+                         <Prefs fx:factory="getDisableAnalytics"/>
+                     </selected>
+                 </CheckMenuItem>
+-                <CheckMenuItem mnemonicParsing="false" text="Always Save New Blobs"
++                <CheckMenuItem mnemonicParsing="false" text="始终保存新的 blob"
+                                onAction="#alwaysSaveNewBlobsHandler">
+                     <selected>
+                         <Prefs fx:factory="getAlwaysSaveNewBlobs"/>
+                     </selected>
+                 </CheckMenuItem>
+                 <SeparatorMenuItem mnemonicParsing="false"/>
+-                <MenuItem mnemonicParsing="false" onAction="#showWiki" text="blobsaver Help/Wiki"/>
+-                <MenuItem mnemonicParsing="false" onAction="#newGithubIssue" text="Send Feedback (Github Issue)"/>
+-                <MenuItem mnemonicParsing="false" onAction="#sendRedditPM" text="Send Feedback (Reddit PM)"/>
+-                <SeparatorMenuItem mnemonicParsing="false"/>
+-                <MenuItem mnemonicParsing="false" onAction="#donate" text="Donate!"/>
+-                <MenuItem mnemonicParsing="false" onAction="#aboutMenuHandler" text="About"/>
++                <MenuItem mnemonicParsing="false" onAction="#showWiki" text="blobsaver 帮助 / Wiki"/>
++                <MenuItem mnemonicParsing="false" onAction="#newGithubIssue" text="反馈问题(Github Issue)"/>
++                <MenuItem mnemonicParsing="false" onAction="#sendRedditPM" text="反馈问题(Reddit 私信)"/>
++                <SeparatorMenuItem mnemonicParsing="false"/>
++                <MenuItem mnemonicParsing="false" onAction="#donate" text="捐赠支持!"/>
++                <MenuItem mnemonicParsing="false" onAction="#aboutMenuHandler" text="关于"/>
+             </Menu>
+         </MenuBar>
+-        <Label text="ECID:">
++        <Label text="ECID(设备唯一标识):">
+             <VBox.margin>
+                 <Insets left="10.0" top="10.0"/>
+             </VBox.margin>
+@@ -111,13 +111,13 @@
+                 </HBox.margin>
+             </TextField>
+             <Region HBox.hgrow="ALWAYS"/>
+-            <Button onAction="#readInfo" text="Read from device">
++            <Button onAction="#readInfo" text="从设备读取">
+                 <HBox.margin>
+                     <Insets right="5.0"/>
+                 </HBox.margin>
+             </Button>
+         </HBox>
+-        <Label text="Identifier">
++        <Label text="设备型号">
+             <VBox.margin>
+                 <Insets left="10.0" top="5.0"/>
+             </VBox.margin>
+@@ -151,19 +151,19 @@
+                 <Insets bottom="5.0" top="5.0"/>
+             </VBox.margin>
+             <CheckBox fx:id="identifierCheckBox" mnemonicParsing="false" onAction="#identifierCheckBoxHandler"
+-                      text="Manually Specify Identifier:">
+-                <HBox.margin>
+-                    <Insets left="10.0"/>
+-                </HBox.margin>
+-            </CheckBox>
+-            <TextField fx:id="identifierField" disable="${!identifierCheckBox.selected}" promptText="Identifier"
++                      text="手动指定型号标识:">
++                <HBox.margin>
++                    <Insets left="10.0"/>
++                </HBox.margin>
++            </CheckBox>
++            <TextField fx:id="identifierField" disable="${!identifierCheckBox.selected}" promptText="型号标识"
+                        onTextChange="#checkRequirements" onKeyTyped="#clearEffectHandler">
+                 <HBox.margin>
+                     <Insets left="10.0"/>
+                 </HBox.margin>
+             </TextField>
+         </HBox>
+-        <Label fx:id="versionLabel" text="Version">
++        <Label fx:id="versionLabel" text="固件版本">
+             <VBox.margin>
+                 <Insets left="10.0" top="5.0"/>
+             </VBox.margin>
+@@ -173,13 +173,13 @@
+                 <Insets left="10.0" top="5.0"/>
+             </VBox.margin>
+             <CheckBox fx:id="allSignedVersionsCheckBox" mnemonicParsing="false" onAction="#versionCheckBoxHandler"
+-                      selected="true" text="All Signed Versions" disable="${manualURLCheckBox.selected}"/>
+-            <CheckBox fx:id="betaCheckBox" mnemonicParsing="false" text="Include Betas" disable="${!allSignedVersionsCheckBox.selected}">
+-                <HBox.margin>
+-                    <Insets left="10.0"/>
+-                </HBox.margin>
+-            </CheckBox>
+-            <CheckBox fx:id="manualURLCheckBox" mnemonicParsing="false" onAction="#manualURLCheckBoxHandler" text="Manually Specify URL">
++                      selected="true" text="所有已签名版本" disable="${manualURLCheckBox.selected}"/>
++            <CheckBox fx:id="betaCheckBox" mnemonicParsing="false" text="包含测试版(Beta)" disable="${!allSignedVersionsCheckBox.selected}">
++                <HBox.margin>
++                    <Insets left="10.0"/>
++                </HBox.margin>
++            </CheckBox>
++            <CheckBox fx:id="manualURLCheckBox" mnemonicParsing="false" onAction="#manualURLCheckBoxHandler" text="手动指定链接">
+                 <HBox.margin>
+                     <Insets left="10.0"/>
+                 </HBox.margin>
+@@ -190,14 +190,14 @@
+                 <Insets bottom="5.0" left="10.0" right="10.0" top="5.0"/>
+             </VBox.margin>
+             <TextField fx:id="versionField" disable="${allSignedVersionsCheckBox.selected || manualURLCheckBox.selected}"
+-                       promptText="Version" onTextChange="#clearEffectHandler"/>
++                       promptText="固件版本" onTextChange="#clearEffectHandler"/>
+             <AnchorPane disable="${!manualURLCheckBox.selected}" HBox.hgrow="ALWAYS">
+                 <HBox.margin>
+                     <Insets left="5.0"/>
+                 </HBox.margin>
+                 <TextField fx:id="ipswField" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0"
+                            AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0"
+-                           promptText="URL to .ipsw or build manifest .plist" onTextChange="#clearEffectHandler">
++                           promptText=".ipsw 或 build manifest(.plist)文件的链接" onTextChange="#clearEffectHandler">
+                     <padding>
+                         <Insets left="8.0" right="33.0"/>
+                     </padding>
+@@ -210,23 +210,23 @@
+                 </padding>
+                 <tooltip>
+                     <Tooltip
+-                            text="Get the download URL for the .ipsw from theiphonewiki.com/wiki/Beta_Firmware and paste it here"/>
++                            text="从 theiphonewiki.com/wiki/Beta_Firmware 获取 .ipsw 的下载链接,并粘贴到此处"/>
+                 </tooltip>
+             </Label>
+         </HBox>
+-        <Label text="Internal Name/Board Configuration:">
++        <Label text="内部名称 / 主板配置(Board Config):">
+             <VBox.margin>
+                 <Insets bottom="5.0" left="10.0" top="5.0"/>
+             </VBox.margin>
+         </Label>
+         <TextField fx:id="boardConfigField" disable="true" prefWidth="500.0"
+-                   promptText="Board Configuration" onTextChange="#clearEffectHandler">
++                   promptText="主板配置" onTextChange="#clearEffectHandler">
+             <VBox.margin>
+                 <Insets bottom="5.0" left="10.0" right="10.0"/>
+             </VBox.margin>
+         </TextField>
+         <CheckBox fx:id="apnonceCheckBox" mnemonicParsing="false" onAction="#apnonceCheckBoxHandler"
+-                  text="Specify APNonce:">
++                  text="指定 APNonce:">
+             <VBox.margin>
+                 <Insets bottom="5.0" left="10.0" top="5.0"/>
+             </VBox.margin>
+@@ -239,19 +239,19 @@
+                     <Insets left="8.0" right="120.0"/>
+                 </padding>
+             </TextField>
+-            <Button mnemonicParsing="false" onAction="#readApnonce" text="Read from device"
++            <Button mnemonicParsing="false" onAction="#readApnonce" text="从设备读取"
+                     AnchorPane.rightAnchor="0.0">
+             </Button>
+             <VBox.margin>
+                 <Insets bottom="5.0" left="10.0" right="10.0"/>
+             </VBox.margin>
+         </AnchorPane>
+-        <TextField fx:id="generatorField" disable="${!apnonceCheckBox.selected}" promptText="Generator (Optional)">
++        <TextField fx:id="generatorField" disable="${!apnonceCheckBox.selected}" promptText="Generator(可选)">
+             <VBox.margin>
+                 <Insets top="5.0" bottom="5.0" left="10.0" right="10.0"/>
+             </VBox.margin>
+         </TextField>
+-        <Label text="Location">
++        <Label text="保存位置">
+             <VBox.margin>
+                 <Insets bottom="5.0" left="10.0" top="5.0"/>
+             </VBox.margin>
+@@ -261,7 +261,7 @@
+                 <Insets bottom="5.0" left="10.0" right="10.0"/>
+             </VBox.margin>
+             <AnchorPane HBox.hgrow="ALWAYS">
+-                <TextField fx:id="pathField" promptText="Path" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0"
++                <TextField fx:id="pathField" promptText="保存路径" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0"
+                            AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0" onTextChange="#clearEffectHandler">
+                     <padding>
+                         <Insets left="8.0" right="33.0"/>
+@@ -275,7 +275,7 @@
+                     <Insets bottom="5.0" left="5.0"/>
+                 </padding>
+                 <tooltip>
+-                    <Tooltip text="Click to see how to customize where blobs are saved"/>
++                    <Tooltip text="点击查看如何自定义 blob 的保存位置"/>
+                 </tooltip>
+             </Label>
+         </HBox>
+@@ -284,17 +284,17 @@
+             <VBox.margin>
+                 <Insets left="10.0" top="5.0"/>
+             </VBox.margin>
+-            <CheckBox fx:id="saveToTSSSaverCheckBox" mnemonicParsing="false" text="Also save to TSS Saver"
++            <CheckBox fx:id="saveToTSSSaverCheckBox" mnemonicParsing="false" text="同时保存到 TSS Saver"
+                       disable="${!allSignedVersionsCheckBox.selected}">
+             </CheckBox>
+-            <CheckBox fx:id="saveToSHSHHostCheckBox" mnemonicParsing="false" text="Also save to SHSH Host"
++            <CheckBox fx:id="saveToSHSHHostCheckBox" mnemonicParsing="false" text="同时保存到 SHSH Host"
+                       disable="${!allSignedVersionsCheckBox.selected}">
+                 <HBox.margin>
+                     <Insets left="15.0"/>
+                 </HBox.margin>
+             </CheckBox>
+         </HBox>
+-        <Button maxWidth="Infinity" mnemonicParsing="false" onAction="#goButtonHandler" prefWidth="Infinity" text="Go"
++        <Button maxWidth="Infinity" mnemonicParsing="false" onAction="#goButtonHandler" prefWidth="Infinity" text="开始保存"
+                 defaultButton="true" disable="${backgroundSettingsButton.selected}">
+             <VBox.margin>
+                 <Insets bottom="10.0" left="10.0" right="10.0" top="30.0"/>
+@@ -305,7 +305,7 @@
+         <padding>
+             <Insets left="10.0" right="10.0"/>
+         </padding>
+-        <Label fx:id="savedDevicesLabel" text="Saved Devices">
++        <Label fx:id="savedDevicesLabel" text="已保存的设备">
+             <VBox.margin>
+                 <Insets top="10.0"/>
+             </VBox.margin>
+@@ -324,35 +324,35 @@
+         </ListView>
+         <!--suppress JavaFxUnresolvedFxIdReference -->
+         <Button fx:id="saveDeviceButton" prefWidth="Infinity" maxWidth="Infinity" mnemonicParsing="false"
+-                onAction="#saveDeviceHandler" text="Save Device" disable="${backgroundSettingsButton.selected}"
++                onAction="#saveDeviceHandler" text="保存当前设备" disable="${backgroundSettingsButton.selected}"
+                 visible="${!saveDeviceButton.disable}" managed="${!saveDeviceButton.disable}">
+             <VBox.margin>
+                 <Insets bottom="10.0"/>
+             </VBox.margin>
+         </Button>
+         <Button fx:id="forceCheckForBlobs" prefWidth="Infinity" maxWidth="Infinity" mnemonicParsing="false"
+-                onAction="#forceCheckForBlobsHandler" text="Force check"
++                onAction="#forceCheckForBlobsHandler" text="立即检查"
+                 visible="${backgroundSettingsButton.selected}" managed="${forceCheckForBlobs.visible}">
+             <VBox.margin>
+                 <Insets bottom="10.0"/>
+             </VBox.margin>
+         </Button>
+         <Button fx:id="chooseTimeToRunButton" prefWidth="Infinity" maxWidth="Infinity" mnemonicParsing="false"
+-                onAction="#chooseTimeToRunHandler" text="Change frequency"
++                onAction="#chooseTimeToRunHandler" text="修改检查频率"
+                 visible="${backgroundSettingsButton.selected}" managed="${chooseTimeToRunButton.visible}">
+             <VBox.margin>
+                 <Insets bottom="10.0"/>
+             </VBox.margin>
+         </Button>
+         <Button fx:id="startBackgroundButton" prefWidth="Infinity" maxWidth="Infinity" mnemonicParsing="false"
+-                onAction="#startBackgroundHandler" text="Start background"
++                onAction="#startBackgroundHandler" text="启动后台任务"
+                 visible="${backgroundSettingsButton.selected}" managed="${startBackgroundButton.visible}">
+             <VBox.margin>
+                 <Insets bottom="10.0"/>
+             </VBox.margin>
+         </Button>
+         <ToggleButton fx:id="backgroundSettingsButton" prefWidth="Infinity" maxWidth="Infinity"
+-                      mnemonicParsing="false" onAction="#backgroundSettingsHandler" text="Auto-Save Settings">
++                      mnemonicParsing="false" onAction="#backgroundSettingsHandler" text="自动保存设置">
+             <VBox.margin>
+                 <Insets bottom="10.0"/>
+             </VBox.margin>
